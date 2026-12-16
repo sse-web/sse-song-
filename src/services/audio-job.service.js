@@ -27,7 +27,7 @@ function safeJob(job, state) {
 }
 
 export class AudioJobService {
-  async createFromUpload({ file, artworkFile = null, format, tags = {} }) {
+  async createFromUpload({ file, artworkFile = null, format, tags = {}, ownerId }) {
     const id = randomUUID();
     const extension = path.extname(file.originalname).slice(0, 10) || '.audio';
     const inputPath = path.join(INPUT_DIR, `${id}${extension}`);
@@ -39,7 +39,7 @@ export class AudioJobService {
       if (artworkFile) await rename(artworkFile.path, artworkPath);
       const job = await audioQueue.add('process-audio', {
         inputPath, outputPath, artworkPath, format: outputFormat, tags,
-        originalName: path.basename(file.originalname), sizeBytes: file.size
+        originalName: path.basename(file.originalname), sizeBytes: file.size, ownerId
       }, { jobId: id });
       return safeJob(job, 'waiting');
     } catch (error) {
@@ -48,15 +48,15 @@ export class AudioJobService {
     }
   }
 
-  async get(id) {
+  async get(id, ownerId) {
     const job = await audioQueue.getJob(id);
-    if (!job) return null;
+    if (!job || job.data.ownerId !== ownerId) return null;
     return safeJob(job, await job.getState());
   }
 
-  async getFile(id) {
+  async getFile(id, ownerId) {
     const job = await audioQueue.getJob(id);
-    if (!job) return null;
+    if (!job || job.data.ownerId !== ownerId) return null;
     const state = await job.getState();
     if (state !== 'completed' || !job.returnvalue?.result || !job.returnvalue?.outputPath) {
       return { pending: true, job: safeJob(job, state) };

@@ -17,7 +17,7 @@ export async function createAudioJob(req, res) {
   catch (error) { await Promise.all(uploaded.map((file) => rm(file.path, { force: true }))); throw new ApiError(400, error.code || 'UNSUPPORTED_AUDIO_FORMAT', error.message); }
   let job;
   try {
-    job = await audioJobService.createFromUpload({ file: req.files.audio[0], artworkFile: req.files.artwork?.[0] ?? null, format: req.body.format, tags });
+    job = await audioJobService.createFromUpload({ file: req.files.audio[0], artworkFile: req.files.artwork?.[0] ?? null, format: req.body.format, tags, ownerId: req.auth.user.id });
   } catch (error) {
     await Promise.all(uploaded.map((file) => rm(file.path, { force: true })));
     throw error;
@@ -26,13 +26,13 @@ export async function createAudioJob(req, res) {
 }
 
 export async function getAudioJob(req, res) {
-  const job = await audioJobService.get(req.params.id);
+  const job = await audioJobService.get(req.params.id, req.auth.user.id);
   if (!job) throw new ApiError(404, 'AUDIO_JOB_NOT_FOUND', 'The audio job does not exist or has expired.');
   res.status(200).json({ success: true, data: job });
 }
 
 export async function downloadAudioJob(req, res) {
-  const file = await audioJobService.getFile(req.params.id);
+  const file = await audioJobService.getFile(req.params.id, req.auth.user.id);
   if (!file) throw new ApiError(404, 'AUDIO_JOB_NOT_FOUND', 'The audio job does not exist or has expired.');
   if (file.pending) return res.status(409).json({ success: false, code: 'AUDIO_NOT_READY', data: file.job });
   res.setHeader('Content-Type', file.mimeType);

@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { createAudioJob, getAudioJob, downloadAudioJob } from '../controllers/audio.controller.js';
 import { asyncHandler } from '../utils/async-handler.js';
 import { ApiError } from '../utils/api-error.js';
+import { attachUser, requireAuth } from '../middleware/auth.middleware.js';
+import { requireTrustedOrigin } from '../middleware/origin.middleware.js';
 
 const router = Router();
 const uploadDir = path.join(tmpdir(), 'sse-music-engine-uploads');
@@ -21,6 +23,7 @@ const upload = multer({
   }
 });
 
+router.use(attachUser, requireAuth, requireTrustedOrigin);
 router.post('/audio/process', upload.fields([{ name: 'audio', maxCount: 1 }, { name: 'artwork', maxCount: 1 }]), asyncHandler(createAudioJob));
 router.get('/audio/jobs/:id', asyncHandler(getAudioJob));
 router.get('/audio/jobs/:id/file', asyncHandler(downloadAudioJob));

@@ -23,14 +23,17 @@ const worker = new Worker(env.AUDIO_QUEUE_NAME, async (job) => {
     }
     throw error;
   }
-  await rm(inputPath, { force: true }).catch(() => {});
-  if (artworkPath) await rm(artworkPath, { force: true }).catch(() => {});
 }, {
   connection: redisConnectionOptions(),
   concurrency: env.AUDIO_WORKER_CONCURRENCY,
   limiter: { max: env.AUDIO_WORKER_RATE_MAX, duration: env.AUDIO_WORKER_RATE_DURATION_MS }
 });
 
+worker.on('completed', async (job) => {
+  await rm(job.data.inputPath, { force: true }).catch(() => {});
+  if (job.data.artworkPath) await rm(job.data.artworkPath, { force: true }).catch(() => {});
+  logger.info({ jobId: job.id }, 'Audio job completed');
+});
 const cleanupTimer = setInterval(async () => {
   try {
     const jobs = await cleanupQueue.getJobs(['completed', 'failed'], 0, 200);
@@ -46,7 +49,6 @@ const cleanupTimer = setInterval(async () => {
 }, 10 * 60 * 1000);
 cleanupTimer.unref();
 
-worker.on('completed', (job) => logger.info({ jobId: job.id }, 'Audio job completed'));
 worker.on('failed', (job, error) => logger.error({ jobId: job?.id, err: error }, 'Audio job failed'));
 worker.on('error', (error) => logger.error({ err: error }, 'Audio worker error'));
 

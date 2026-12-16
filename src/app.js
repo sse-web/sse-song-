@@ -8,6 +8,7 @@ import { logger } from './utils/logger.js';
 import trackRoutes from './routes/track.routes.js';
 import providerRoutes from './routes/provider.routes.js';
 import audioRoutes from './routes/audio.routes.js';
+import authRoutes from './routes/auth.routes.js';
 import { notFoundHandler } from './middleware/not-found.middleware.js';
 import { errorHandler } from './middleware/error.middleware.js';
 
@@ -15,6 +16,7 @@ export const app = express();
 app.disable('x-powered-by');
 app.use(helmet());
 app.use(cors({
+  credentials: true,
   origin(origin, callback) {
     if (!origin || env.CORS_ORIGINS.includes('*') || env.CORS_ORIGINS.includes(origin)) return callback(null, true);
     return callback(new Error('Origin is not allowed by CORS'));
@@ -34,10 +36,11 @@ app.get('/api/v1/health', (_req, res) => {
       spotify: env.spotifyConfigured ? 'configured' : 'not_configured',
       lyrics: 'available',
       artwork: 'available',
-      audio: 'authorized_upload_processing_available', queue: 'redis_backed'
+      audio: 'authorized_upload_processing_available', queue: 'redis_backed', oauth: env.oauthConfigured ? 'configured' : 'needs_configuration'
     }
   });
 });
+app.use('/api/v1', authRoutes);
 app.use('/api/v1', trackRoutes);
 app.use('/api/v1', providerRoutes);
 app.use('/api/v1', audioRoutes);
