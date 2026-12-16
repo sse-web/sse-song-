@@ -1,9 +1,9 @@
 {
   "name": "sse-music-engine",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
-  "description": "Modular backend for resolving Spotify catalog metadata and coordinating authorized music providers.",
+  "description": "Modular Node.js backend for Spotify catalog metadata and authorized audio processing.",
   "engines": {
     "node": ">=22.0.0"
   },
@@ -11,7 +11,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test",
-    "check": "node --check src/server.js && node --check src/app.js && node --check src/controllers/provider.controller.js && node --check src/services/lyrics.service.js && node --check src/services/artwork.service.js && node --check src/providers/lyrics/lrclib.provider.js && node --check src/providers/artwork/spotify-artwork.provider.js && node --check src/providers/audio/unconfigured-audio.provider.js"
+    "check": "node --check src/server.js && node --check src/app.js && node --check src/controllers/audio.controller.js && node --check src/services/audio-job.service.js && node --check src/processors/audio-processor.js && node --check src/routes/audio.routes.js && node --check src/providers/audio/unconfigured-audio.provider.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -21,7 +21,9 @@
     "helmet": "^8.0.0",
     "pino": "^9.6.0",
     "pino-http": "^10.4.0",
-    "zod": "^3.24.2"
+    "zod": "^3.24.2",
+    "multer": "^2.0.2",
+    "music-metadata": "^11.9.0"
   },
   "devDependencies": {}
 }

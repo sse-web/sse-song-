@@ -7,6 +7,7 @@ import { env } from './config/env.js';
 import { logger } from './utils/logger.js';
 import trackRoutes from './routes/track.routes.js';
 import providerRoutes from './routes/provider.routes.js';
+import audioRoutes from './routes/audio.routes.js';
 import { notFoundHandler } from './middleware/not-found.middleware.js';
 import { errorHandler } from './middleware/error.middleware.js';
 
@@ -33,11 +34,12 @@ app.get('/api/v1/health', (_req, res) => {
       spotify: env.spotifyConfigured ? 'configured' : 'not_configured',
       lyrics: 'available',
       artwork: 'available',
-      audio: 'not_configured'
+      audio: 'upload_processing_available_authorized_provider_not_configured'
     }
   });
 });
 app.use('/api/v1', trackRoutes);
 app.use('/api/v1', providerRoutes);
+app.use('/api/v1', audioRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);

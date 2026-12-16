@@ -2,7 +2,8 @@ import { env } from '../config/env.js';
 import { logger } from '../utils/logger.js';
 
 export function errorHandler(error, req, res, _next) {
-  const statusCode = Number.isInteger(error.statusCode) ? error.statusCode : 500;
+  const uploadError = typeof error.code === 'string' && error.code.startsWith('LIMIT_');
+  const statusCode = Number.isInteger(error.statusCode) ? error.statusCode : (uploadError ? (error.code === 'LIMIT_FILE_SIZE' ? 413 : 400) : 500);
   const code = error.code ?? 'INTERNAL_SERVER_ERROR';
   if (statusCode >= 500) logger.error({ err: error, method: req.method, path: req.originalUrl }, 'Request failed');
   else logger.warn({ code, statusCode, method: req.method, path: req.originalUrl }, 'Request rejected');
