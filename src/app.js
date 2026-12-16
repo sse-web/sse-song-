@@ -6,6 +6,7 @@ import pinoHttp from 'pino-http';
 import { env } from './config/env.js';
 import { logger } from './utils/logger.js';
 import trackRoutes from './routes/track.routes.js';
+import providerRoutes from './routes/provider.routes.js';
 import { notFoundHandler } from './middleware/not-found.middleware.js';
 import { errorHandler } from './middleware/error.middleware.js';
 
@@ -28,9 +29,15 @@ app.get('/api/v1/health', (_req, res) => {
     service: 'sse-music-engine',
     status: 'healthy',
     timestamp: new Date().toISOString(),
-    providers: { spotify: env.spotifyConfigured ? 'configured' : 'not_configured' }
+    providers: {
+      spotify: env.spotifyConfigured ? 'configured' : 'not_configured',
+      lyrics: 'available',
+      artwork: 'available',
+      audio: 'not_configured'
+    }
   });
 });
 app.use('/api/v1', trackRoutes);
+app.use('/api/v1', providerRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);

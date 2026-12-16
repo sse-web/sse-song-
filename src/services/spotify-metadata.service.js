@@ -1,6 +1,7 @@
 import { spotifyClient } from '../providers/spotify/spotify.client.js';
 import { env } from '../config/env.js';
 
+const normalizeImages = (images = []) => images.map((image) => ({ url: image.url, width: image.width ?? null, height: image.height ?? null }));
 const imageUrl = (images = []) => images[0]?.url ?? null;
 const artists = (items = []) => items.map((artist) => ({ id: artist.id, name: artist.name, spotifyUrl: artist.external_urls?.spotify ?? null }));
 
@@ -15,6 +16,7 @@ function normalizeTrack(track) {
       name: track.album.name,
       releaseDate: track.album.release_date ?? null,
       artwork: imageUrl(track.album.images),
+      artworkImages: normalizeImages(track.album.images),
       spotifyUrl: track.album.external_urls?.spotify ?? null
     } : null,
     durationMs: track.duration_ms ?? null,
@@ -51,6 +53,7 @@ export class SpotifyMetadataService {
       title: album.name,
       artists: artists(album.artists),
       artwork: imageUrl(album.images),
+      artworkImages: normalizeImages(album.images),
       releaseDate: album.release_date ?? null,
       releaseDatePrecision: album.release_date_precision ?? null,
       totalTracks: album.total_tracks ?? tracks.length,
@@ -73,6 +76,7 @@ export class SpotifyMetadataService {
       title: playlist.name,
       description: playlist.description ?? '',
       artwork: imageUrl(playlist.images),
+      artworkImages: normalizeImages(playlist.images),
       owner: playlist.owner ? { id: playlist.owner.id, name: playlist.owner.display_name ?? null } : null,
       public: playlist.public ?? null,
       collaborative: playlist.collaborative ?? false,
@@ -84,7 +88,7 @@ export class SpotifyMetadataService {
         durationMs: track.duration_ms ?? null,
         trackNumber: track.track_number ?? null,
         explicit: track.explicit ?? null,
-        album: track.album ? { name: track.album.name, artwork: imageUrl(track.album.images), releaseDate: track.album.release_date ?? null } : null,
+        album: track.album ? { name: track.album.name, artwork: imageUrl(track.album.images), artworkImages: normalizeImages(track.album.images), releaseDate: track.album.release_date ?? null } : null,
         spotifyUrl: track.external_urls?.spotify ?? null
       })),
       spotifyUrl: playlist.external_urls?.spotify ?? null

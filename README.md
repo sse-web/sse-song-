@@ -1,11 +1,13 @@
 # SSE Music Engine
 
-A modular Node.js backend for resolving Spotify track, album and playlist URLs into catalog metadata. This Phase 1 release does **not** download or extract Spotify audio. Spotify metadata and authorized audio delivery are separate concerns; use only audio sources that grant the required download and redistribution rights.
+A modular Node.js backend for resolving Spotify catalog URLs and enriching track metadata with independent lyrics and artwork providers. The project is designed so an application can call one API while provider implementations remain replaceable.
+
+> This service does not download or extract Spotify-protected audio. Audio downloads must come from a separate source that explicitly authorizes downloading and the intended use.
 
 ## Requirements
 
 - Node.js 22 or newer
-- A Spotify Developer application with Client ID and Client Secret
+- Spotify Developer application credentials (Client ID and Client Secret)
 
 ## Setup
 
@@ -14,65 +16,52 @@ cp .env.example .env
 npm install
 ```
 
-Add `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` to `.env`, then run:
+Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in `.env`, then run:
 
 ```bash
 npm run dev
 ```
 
-The server listens on `http://localhost:3000` by default.
+Default address: `http://localhost:3000`.
 
-## Endpoints
+## API endpoints
 
-### Health
+- `GET /api/v1/health` — service and provider health summary
+- `POST /api/v1/resolve` — resolve a Spotify track, album or playlist URL
+- `GET /api/v1/tracks/:id` — retrieve track metadata
+- `GET /api/v1/albums/:id` — retrieve album metadata and available tracks
+- `GET /api/v1/playlists/:id` — retrieve playlist metadata and the first page of tracks
+- `GET /api/v1/tracks/:id/lyrics` — look up plain and synchronized lyrics
+- `GET /api/v1/tracks/:id/artwork` — return Spotify artwork image variants
+- `GET /api/v1/providers` — report configured provider capabilities
 
-`GET /api/v1/health`
+### Lyrics lookup
 
-### Resolve a Spotify URL
+The initial lyrics adapter uses LRCLIB's public lookup API. Results may include `plainLyrics`, `syncedLyrics` (LRC timestamp format), or an instrumental indication. Lyrics availability and reuse are subject to the provider's terms and applicable rights. A missing match is returned as `available: false`, not treated as a server error.
 
-`POST /api/v1/resolve`
+Example:
 
-```json
-{ "url": "https://open.spotify.com/track/TRACK_ID" }
+```http
+GET /api/v1/tracks/SPOTIFY_TRACK_ID/lyrics
 ```
 
-Accepts full `open.spotify.com` track, album and playlist URLs. Short links are not resolved in Phase 1.
+### Artwork lookup
 
-### Direct metadata endpoints
+Artwork is sourced from the image URLs included in Spotify catalog metadata. The API returns available sizes; it does not proxy or re-host the image files.
 
-- `GET /api/v1/tracks/:id`
-- `GET /api/v1/albums/:id`
-- `GET /api/v1/playlists/:id`
+### Audio provider contract
 
-Playlist results include the tracks returned on the first page by Spotify. Pagination can be added in a later iteration.
+The audio provider interface is in `src/providers/audio/`. The default provider intentionally reports `AUDIO_PROVIDER_NOT_CONFIGURED`. Implement an adapter only for a source whose terms explicitly permit downloading and your intended distribution/use. Do not use Spotify's API to extract protected streams.
 
-## Example response
+## Provider architecture
 
-```json
-{
-  "success": true,
-  "resource": {
-    "type": "track",
-    "id": "TRACK_ID",
-    "url": "https://open.spotify.com/track/TRACK_ID"
-  },
-  "data": {
-    "id": "TRACK_ID",
-    "type": "track",
-    "title": "Example title",
-    "artists": [],
-    "album": null,
-    "durationMs": 180000,
-    "isrc": null
-  }
-}
-```
+- `src/providers/lyrics/` — lyrics provider contract and LRCLIB adapter
+- `src/providers/artwork/` — artwork provider contract and Spotify artwork adapter
+- `src/providers/audio/` — authorized audio provider contract and safe unconfigured default
+- `src/services/` — provider orchestration and Spotify metadata services
+- `src/controllers/` and `src/routes/` — HTTP layer
 
-Actual fields depend on Spotify's response and resource availability.
-
-## Configuration
-
-See `.env.example`. Never commit `.env` or expose Spotify client credentials in browser code. Configure `CORS_ORIGINS` with only the origins that should call this API.
+Each provider can be replaced without changing the API controllers.
 
 ## Tests
 
@@ -81,9 +70,9 @@ npm test
 npm run check
 ```
 
-## Important implementation notes
+## Security notes
 
-- Uses Spotify's Client Credentials flow for server-to-server catalog metadata requests.
-- Does not access, record, extract, or download Spotify's protected audio streams.
-- Spotify API access and available fields are subject to Spotify's current developer terms, app eligibility and API restrictions.
-- Audio download functionality must use a separately integrated provider that explicitly authorizes downloading and the intended use.
+- Keep `.env` private and never expose Spotify client credentials to browser code.
+- Configure `CORS_ORIGINS` with only trusted application origins.
+- Put authentication in front of public production deployments; the API currently uses rate limiting but does not implement user accounts.
+- Respect Spotify API restrictions and the terms/licensing of every external provider.
