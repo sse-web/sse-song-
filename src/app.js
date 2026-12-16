@@ -34,7 +34,7 @@ app.get('/api/v1/health', (_req, res) => {
       spotify: env.spotifyConfigured ? 'configured' : 'not_configured',
       lyrics: 'available',
       artwork: 'available',
-      audio: 'upload_processing_available_authorized_provider_not_configured'
+      audio: 'authorized_upload_processing_available', queue: 'redis_backed'
     }
   });
 });

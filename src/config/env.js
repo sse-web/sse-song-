@@ -14,7 +14,15 @@ const schema = z.object({
   SPOTIFY_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(10000),
   CORS_ORIGINS: z.string().default('http://localhost:3000,http://localhost:5173'),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(60000),
-  RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(60)
+  RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(60),
+  REDIS_URL: z.string().url().default('redis://127.0.0.1:6379'),
+  AUDIO_QUEUE_NAME: z.string().min(1).default('sse-audio-processing'),
+  AUDIO_STORAGE_DIR: z.string().default('./storage'),
+  AUDIO_JOB_TTL_MS: z.coerce.number().int().min(60000).default(86400000),
+  AUDIO_JOB_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
+  AUDIO_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(20).default(2),
+  AUDIO_WORKER_RATE_MAX: z.coerce.number().int().min(1).default(5),
+  AUDIO_WORKER_RATE_DURATION_MS: z.coerce.number().int().min(1000).default(60000)
 });
 
 const parsed = schema.safeParse(process.env);

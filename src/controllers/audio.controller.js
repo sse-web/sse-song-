@@ -25,8 +25,8 @@ export async function createAudioJob(req, res) {
   res.status(202).json({ success: true, data: job, message: 'Audio processing job accepted.' });
 }
 
-export function getAudioJob(req, res) {
-  const job = audioJobService.get(req.params.id);
+export async function getAudioJob(req, res) {
+  const job = await audioJobService.get(req.params.id);
   if (!job) throw new ApiError(404, 'AUDIO_JOB_NOT_FOUND', 'The audio job does not exist or has expired.');
   res.status(200).json({ success: true, data: job });
 }
